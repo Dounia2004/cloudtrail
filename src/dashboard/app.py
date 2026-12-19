@@ -67,8 +67,8 @@ def timeline_chart(entries: list[dict], margin_hours: int):
     return fig
 
 
-st.set_page_config(page_title="CloudTrail Sentinel", layout="wide")
-st.title("CloudTrail Sentinel : dashboard SOC")
+st.set_page_config(page_title="CloudTrail ", layout="wide")
+st.title("CloudTrail  : dashboard SOC")
 
 try:
     stats = api_get("/stats")

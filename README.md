@@ -4,8 +4,7 @@ Détection d'anomalies sur les logs **AWS CloudTrail** : 12 règles heuristiques
 **MITRE ATT&CK**, **Isolation Forest**, score de risque 0–100, corrélation par identité,
 API REST et dashboard SOC. 100 % gratuit, sans compte AWS.
 
-> Projet de fin d'année (PFA), sécurité cloud, EMSI, 2026/2027
-> Auteurs : Dounia BARRI et Aymen EL OUAHBI · Encadrant : M. Moumen Idriss
+
 
 ![Dashboard SOC](docs/img/dashboard.png)
 

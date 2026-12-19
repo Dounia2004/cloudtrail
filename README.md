@@ -1,4 +1,4 @@
-# CloudTrail Sentinel
+# CloudTrail 
 
 Détection d'anomalies sur les logs **AWS CloudTrail** : 12 règles heuristiques mappées sur
 **MITRE ATT&CK**, **Isolation Forest**, score de risque 0–100, corrélation par identité,

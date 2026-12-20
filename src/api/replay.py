@@ -10,6 +10,7 @@ from collections.abc import Callable
 
 import pandas as pd
 
+from src import audit
 from src.api.store import ALERTS_FILE, LIVE_FILE, output_dir
 
 
@@ -30,12 +31,21 @@ def plan_delays(alerts: list[dict], speed: float, max_delay: float) -> list[floa
 
 def _write(items: list[dict]) -> None:
     path = output_dir() / LIVE_FILE
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_name(f"{path.stem}_{os.getpid()}.tmp")
+
     tmp.write_text(
         json.dumps(items, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
-    os.replace(tmp, path)
+
+    for attempt in range(30):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 29:
+                raise
+            time.sleep(0.2)
 
 
 def reset() -> bool:
@@ -101,10 +111,15 @@ def run(
         for alert, delay in zip(alerts, delays, strict=True):
             sleep(delay)
 
+            
             published.append(alert)
             total += 1
 
             _write(published)
+            entries = audit.decisions_from_alerts([alert])
+            entries[0]["origin"] = "replay"
+            entries[0]["cycle"] = cycle
+            audit.record_many(entries)
 
             print(
                 f"[Cycle {cycle} | Total {total}] "

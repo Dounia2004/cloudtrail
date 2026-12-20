@@ -84,7 +84,7 @@ with st.sidebar:
     identities = sorted({a["identity"] for a in all_alerts})
     identity = st.selectbox("Identité", ["(toutes)", *identities])
     margin_hours = st.slider("Marge de la chronologie (heures)", 1, 24, 3)
-    auto = st.checkbox("Rafraîchir automatiquement (2 s)")
+    auto = st.checkbox("Rafraîchir automatiquement (2 s) ", value=True)
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Alertes actives", stats["alerts_active"])

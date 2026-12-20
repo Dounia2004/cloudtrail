@@ -32,6 +32,7 @@ TABLE_COLUMNS = [
     "detection_source",
     "first_seen",
     "description",
+    "explanation",
 ]
 
 
@@ -96,10 +97,17 @@ alerts = api_get("/alerts", min_score=min_score, identity=selected)
 
 st.subheader(f"Alertes ({len(alerts)})")
 if alerts:
-    table = pd.DataFrame(alerts)[TABLE_COLUMNS]
+    table = pd.DataFrame(alerts).reindex(columns=TABLE_COLUMNS)
     st.dataframe(table, hide_index=True)
 else:
     st.info("Aucune alerte pour ces filtres. Lancez `python -m src.scoring.scoring` d'abord.")
+
+with st.expander("Journal d'audit (décisions et exécutions récentes)"):
+    try:
+        trail = api_get("/audit", limit=30)
+        st.dataframe(pd.DataFrame(trail).iloc[::-1], hide_index=True)
+    except httpx.HTTPError:
+        st.caption("Journal d'audit indisponible.")
 
 left, right = st.columns(2)
 if stats["by_rule"]:

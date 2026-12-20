@@ -58,3 +58,17 @@ def test_reset_removes_live_file(out):
     assert reset() is True
     assert not (out / "live_alerts.json").exists()
     assert reset() is False
+
+
+def test_loop_restarts_each_cycle_without_duplicating_alerts(out):
+    calls = []
+
+    def stop_after_first_cycle(_):
+        calls.append(1)
+        if len(calls) == 4:  # 3 alertes au cycle 1, puis le cycle 2 démarre
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run(loop=True, sleep=stop_after_first_cycle)
+    live = json.loads((out / "live_alerts.json").read_text(encoding="utf-8"))
+    assert live == []  # le cycle 2 est reparti de zéro : pas de doublons

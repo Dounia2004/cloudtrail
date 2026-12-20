@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 import pandas as pd
 
+from src import audit
 from src.detection.engine import run_rules
 from src.detection.ml.features import build_features
 from src.detection.ml.split import LABEL_COL, UNSEEN_SCENARIO, split_by_identity
-from src.detection.ml.train import Params, score_windows, train
+from src.detection.ml.train import Params, save, score_windows, train
 from src.evaluation.compare import _covered_keys, _get
 from src.evaluation.metrics import compute_metrics
 from src.ingestion.models import load_events
@@ -103,6 +105,18 @@ def build_alerts(
         base = float(_safe(alert, "score", 50))
         score = max([base, *[r.risk_score for r in rows]])
         combined = any(r.ml_score >= ml_threshold for r in rows)
+        ml_max = max((r.ml_score for r in rows), default=0)
+        rule_id = str(_safe(alert, "rule_id", "RULE"))
+        confirm = (
+            f"ML {ml_max} >= seuil {ml_threshold} : confirmation (+{BOTH_BONUS})"
+            if combined
+            else f"ML {ml_max} < seuil {ml_threshold} : pas de confirmation"
+        )
+        final_score = int(min(score, 100))
+        explanation = (
+            f"règle {rule_id} (score de base {int(base)}) ; {confirm} "
+            f"-> score {final_score} ({severity(final_score)})"
+        )
         out.append(
             {
                 "identity": _get(alert, "identity"),
@@ -114,6 +128,7 @@ def build_alerts(
                 "first_seen": str(_get(alert, "first_seen")),
                 "last_seen": str(_get(alert, "last_seen")),
                 "description": str(_safe(alert, "description", "")),
+                "explanation": explanation,
             }
         )
     ml_only = scores[(scores["ml_score"] >= ml_threshold) & (scores["n_rules"] == 0)]
@@ -130,6 +145,11 @@ def build_alerts(
                 "first_seen": r.window_start.isoformat(),
                 "last_seen": end.isoformat(),
                 "description": "Comportement anormal détecté par l'Isolation Forest",
+                "explanation": (
+                    f"aucune règle ; score ML {r.ml_score} >= seuil {ml_threshold} ; "
+                    f"alerte ML seule plafonnée -> score {int(r.risk_score)} "
+                    f"({severity(int(r.risk_score))})"
+                ),
             }
         )
     out.sort(key=lambda a: (pd.to_datetime(a["first_seen"], utc=True), a["identity"]))
@@ -158,6 +178,7 @@ def main() -> None:
     alerts = run_rules(events)
     split = split_by_identity(features, args.unseen)
     model = train(split.train, Params())
+    model_path = save(model)
     ml = score_windows(model, features)
 
     scores = window_scores(
@@ -175,6 +196,27 @@ def main() -> None:
     )
     scores.assign(**{LABEL_COL: features[LABEL_COL]}).to_csv(
         args.out / "window_scores.csv", index=False
+    )
+
+    audit.record_many(
+        [
+            {
+                "kind": "run",
+                "mode": "entraînement et analyse",
+                "input": str(args.logs),
+                "input_sha256": audit.sha256_file(args.logs),
+                "events": len(events),
+                "unseen_scenario": args.unseen,
+                "model_params": asdict(model.params),
+                "model_file": str(model_path),
+                "ml_threshold": args.ml_threshold,
+                "ml_only_cap": args.ml_only_cap,
+                "alerts": len(final),
+                "incidents": len(incidents),
+            },
+            *audit.decisions_from_alerts(final),
+        ],
+        args.out,
     )
 
     is_test = features["identity"].isin(set(split.test["identity"]))

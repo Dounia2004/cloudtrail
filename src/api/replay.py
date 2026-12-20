@@ -92,6 +92,10 @@ def run(
     while True:
         cycle += 1
 
+        if cycle > 1:
+            published.clear()
+            _write(published)
+
         print(f"\n===== CYCLE {cycle} : {len(alerts)} alertes =====")
 
         for alert, delay in zip(alerts, delays, strict=True):

@@ -13,6 +13,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 
+from src import audit
 from src.api.store import load_alerts, load_incidents
 from src.scoring.correlation import timeline as build_timeline
 from src.storage.db import connect, fetch_events
@@ -122,3 +123,11 @@ def stats() -> dict:
         "by_severity": dict(Counter(_severity(a["score"]) for a in items)),
         "by_rule": dict(Counter(a["rule_id"] for a in items)),
     }
+
+
+@app.get("/audit")
+def audit_trail(
+    kind: str | None = None, limit: Annotated[int, Query(ge=1, le=1000)] = 100
+) -> list[dict]:
+    """Journal d'audit : exécutions (`run`) et décisions (`decision`), les plus récentes."""
+    return audit.read(kind=kind, limit=limit)

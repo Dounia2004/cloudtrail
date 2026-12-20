@@ -126,6 +126,27 @@ python scripts/download_public_data.py
 python -m src.evaluation.public_check --out docs/public_data.md
 ```
 
+## Démonstration sur une entrée nouvelle
+
+Le modèle est entraîné une fois (`scripts/bootstrap.py`, graine 7). Pour analyser une entrée
+que ni les règles ni le modèle n'ont jamais vue, sans réentraînement :
+
+```bash
+python scripts/demo_new_input.py            # nouveaux logs (graine 2026) puis analyse
+python -m src.api.replay --loop             # (optionnel) alertes en quasi temps réel, en boucle
+```
+
+Votre propre fichier CloudTrail : `python -m src.scoring.analyze --logs mon_fichier.json`.
+Le dashboard affiche aussitôt la nouvelle entrée. Détail des données : [docs/data.md](docs/data.md).
+
+## Traçabilité
+
+Chaque exécution et chaque décision sont journalisées dans `data/output/audit.jsonl` (entrée
+analysée et son empreinte SHA-256, paramètres, modèle, score de chaque alerte et son
+explication). Consultation : `GET /audit`, encadré du dashboard, [docs/audit.md](docs/audit.md).
+L'analyse des erreurs (faux positifs et négatifs par scénario) est dans
+[docs/error_analysis.md](docs/error_analysis.md).
+
 ## Qualité et sécurité
 
 - `pytest` : tests unitaires, un cas positif et un cas négatif par règle, test de bout en bout
